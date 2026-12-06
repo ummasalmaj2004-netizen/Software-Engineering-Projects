@@ -1,15 +1,27 @@
+
 import React, { useState, useRef } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  RotateCcw,
+  Sparkles,
+  AlertCircle,
+} from 'lucide-react';
+
 import AssessmentStepper from '../components/assessment/AssessmentStepper';
 import AssessmentStepForm from '../components/assessment/AssessmentStepForm';
 import AssessmentSidebar from '../components/assessment/AssessmentSidebar';
 import AssessmentSummary from '../components/assessment/AssessmentSummary';
+
 import {
   ASSESSMENT_STEPS,
   INITIAL_ASSESSMENT_DATA,
   SAMPLE_STUDENT_PROFILE,
   validateStep,
 } from '../components/assessment/assessmentConfig';
+
+const API_URL = 'https://sleepwiseai2.vercel.app';
 
 export default function AssessmentPage({ onReturnHome }) {
   const [currentStep, setCurrentStep] = useState(0);
@@ -18,18 +30,29 @@ export default function AssessmentPage({ onReturnHome }) {
   const [errors, setErrors] = useState({});
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const [backendStatus, setBackendStatus] = useState('not checked');
+  const [backendError, setBackendError] = useState('');
+  const [isConnecting, setIsConnecting] = useState(false);
+
   const formCardRef = useRef(null);
 
   const scrollToFormTop = () => {
     if (formCardRef.current) {
-      formCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formCardRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleFieldChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -39,8 +62,44 @@ export default function AssessmentPage({ onReturnHome }) {
     }
   };
 
-  const handleNext = () => {
+  // Check the deployed backend before completing the assessment.
+  const checkBackendConnection = async () => {
+    setIsConnecting(true);
+    setBackendError('');
+    setBackendStatus('connecting');
+
+    try {
+      const response = await fetch(`${API_URL}/health`);
+
+      if (!response.ok) {
+        throw new Error('The backend returned an error.');
+      }
+
+      const data = await response.json();
+
+      if (!data.model_loaded) {
+        throw new Error('The SVM model is not loaded.');
+      }
+
+      setBackendStatus('connected');
+      return true;
+    } catch (error) {
+      console.error('Backend connection error:', error);
+
+      setBackendStatus('connection failed');
+      setBackendError(
+        error.message || 'Unable to connect to the backend.'
+      );
+
+      return false;
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  const handleNext = async () => {
     const stepErrors = validateStep(currentStep, formData);
+
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);
       scrollToFormTop();
@@ -48,12 +107,23 @@ export default function AssessmentPage({ onReturnHome }) {
     }
 
     setErrors({});
-    setCompletedSteps((prev) => (prev.includes(currentStep) ? prev : [...prev, currentStep]));
+
+    setCompletedSteps((prev) =>
+      prev.includes(currentStep)
+        ? prev
+        : [...prev, currentStep]
+    );
 
     if (currentStep < ASSESSMENT_STEPS.length - 1) {
       setCurrentStep((prev) => prev + 1);
       scrollToFormTop();
-    } else {
+      return;
+    }
+
+    // Check backend when the final assessment section is completed.
+    const connected = await checkBackendConnection();
+
+    if (connected) {
       setIsSubmitted(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -61,6 +131,8 @@ export default function AssessmentPage({ onReturnHome }) {
 
   const handlePrevious = () => {
     setErrors({});
+    setBackendError('');
+
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
       scrollToFormTop();
@@ -69,6 +141,7 @@ export default function AssessmentPage({ onReturnHome }) {
 
   const handleStepSelect = (stepIndex) => {
     setErrors({});
+    setBackendError('');
     setCurrentStep(stepIndex);
   };
 
@@ -84,6 +157,10 @@ export default function AssessmentPage({ onReturnHome }) {
     setErrors({});
     setCurrentStep(0);
     setIsSubmitted(false);
+    setBackendStatus('not checked');
+    setBackendError('');
+    setIsConnecting(false);
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -92,7 +169,6 @@ export default function AssessmentPage({ onReturnHome }) {
 
   return (
     <main className="relative overflow-hidden py-8 sm:py-12 lg:py-14">
-      {/* Subtle Background Organic Curve matching Homepage */}
       <div className="absolute top-0 right-0 -z-10 w-full h-full max-w-4xl pointer-events-none opacity-70">
         <svg
           viewBox="0 0 800 600"
@@ -106,7 +182,14 @@ export default function AssessmentPage({ onReturnHome }) {
             opacity="0.35"
           />
           <defs>
-            <linearGradient id="assessment-organic-gradient" x1="100" y1="50" x2="750" y2="600" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="assessment-organic-gradient"
+              x1="100"
+              y1="50"
+              x2="750"
+              y2="600"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop stopColor="#D5EFE2" />
               <stop offset="0.6" stopColor="#EAF5EF" />
               <stop offset="1" stopColor="#F5FAF7" />
@@ -122,11 +205,18 @@ export default function AssessmentPage({ onReturnHome }) {
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF5EF] border border-[#D1EADB] text-brand-800 text-xs sm:text-sm font-semibold tracking-wide">
               <span>Sleep Health Assessment</span>
             </div>
+
             <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-              Student Sleep <span className="text-brand-800">Pattern Check-In</span>
+              Student Sleep{' '}
+              <span className="text-brand-800">
+                Pattern Check-In
+              </span>
             </h1>
+
             <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-              Answer a few quick questions about your schedule, caffeine, stress, and sleep habits to build your assessment profile.
+              Answer a few quick questions about your schedule,
+              caffeine, stress, and sleep habits to build your
+              assessment profile.
             </p>
           </div>
 
@@ -140,6 +230,7 @@ export default function AssessmentPage({ onReturnHome }) {
                 <Sparkles className="w-4 h-4" />
                 <span>Fill Sample Profile</span>
               </button>
+
               <button
                 type="button"
                 onClick={handleReset}
@@ -152,10 +243,11 @@ export default function AssessmentPage({ onReturnHome }) {
           )}
         </div>
 
-        {/* Assessment Flow vs Completed Preview */}
+        {/* Assessment Summary */}
         {isSubmitted ? (
           <AssessmentSummary
             formData={formData}
+            backendStatus={backendStatus}
             onEdit={() => setIsSubmitted(false)}
             onReset={handleReset}
             onReturnHome={onReturnHome}
@@ -170,16 +262,22 @@ export default function AssessmentPage({ onReturnHome }) {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               {/* Main Form Card */}
-              <div ref={formCardRef} className="lg:col-span-8 scroll-mt-24">
+              <div
+                ref={formCardRef}
+                className="lg:col-span-8 scroll-mt-24"
+              >
                 <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-5 sm:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-emerald-100/70">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-                        Section {currentStep + 1} of {ASSESSMENT_STEPS.length}
+                        Section {currentStep + 1} of{' '}
+                        {ASSESSMENT_STEPS.length}
                       </p>
+
                       <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 mt-0.5">
                         {activeStepMeta.title}
                       </h2>
+
                       <p className="text-sm text-gray-500 mt-0.5">
                         {activeStepMeta.description}
                       </p>
@@ -189,7 +287,19 @@ export default function AssessmentPage({ onReturnHome }) {
                   {hasErrors && (
                     <div className="mb-6 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm text-rose-700 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>Please complete the highlighted fields below before continuing.</span>
+                      <span>
+                        Please complete the highlighted fields below
+                        before continuing.
+                      </span>
+                    </div>
+                  )}
+
+                  {backendError && (
+                    <div className="mb-6 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm text-rose-700 font-medium">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>
+                        Backend connection failed: {backendError}
+                      </span>
                     </div>
                   )}
 
@@ -205,7 +315,7 @@ export default function AssessmentPage({ onReturnHome }) {
                     <button
                       type="button"
                       onClick={handlePrevious}
-                      disabled={currentStep === 0}
+                      disabled={currentStep === 0 || isConnecting}
                       className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border transition ${
                         currentStep === 0
                           ? 'border-gray-100 text-gray-300 bg-gray-50/60 cursor-not-allowed'
@@ -219,9 +329,12 @@ export default function AssessmentPage({ onReturnHome }) {
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="inline-flex items-center justify-center gap-2.5 bg-brand-800 hover:bg-brand-900 text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-pill hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
+                      disabled={isConnecting}
+                      className="inline-flex items-center justify-center gap-2.5 bg-brand-800 hover:bg-brand-900 disabled:opacity-60 text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-pill hover:shadow-lg transition-all duration-200"
                     >
-                      {currentStep < ASSESSMENT_STEPS.length - 1 ? (
+                      {isConnecting ? (
+                        <span>Connecting to backend...</span>
+                      ) : currentStep < ASSESSMENT_STEPS.length - 1 ? (
                         <>
                           <span>Continue</span>
                           <ArrowRight className="w-4 h-4" />
