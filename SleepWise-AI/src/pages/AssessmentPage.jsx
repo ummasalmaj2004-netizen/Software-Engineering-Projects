@@ -21,9 +21,78 @@ import {
   validateStep,
 } from '../components/assessment/assessmentConfig';
 
-const API_URL = 'https://sleepwiseai2.vercel.app';
+const API_URL = '/api';
+// Convert assessment answers into the exact numerical format
+// used when training the SVM model.
+function buildPredictionPayload(data) {
+  const sleepDurationMapping = {
+    'Less than 4 hours': 0,
+    '4-5 hours': 1,
+    '6-7 hours': 2,
+    '8 hours or more': 3,
+  };
 
-export default function AssessmentPage({ onReturnHome }) {
+  const stressMapping = {
+    'Very Low': 0,
+    Low: 1,
+    Moderate: 2,
+    High: 3,
+    'Very High': 4,
+  };
+
+  const bmiMapping = {
+    'Underweight (BMI < 18.5)': 0,
+    'Normal (BMI 18.5–24.9)': 1,
+    'Overweight (BMI 25–29.9)': 2,
+    'Obese (BMI ≥ 30)': 3,
+  };
+
+  const stepsMapping = {
+    'Less than 4,999': 0,
+    '5,000–7,999': 1,
+    '8,000–11,999': 2,
+    '12,000–15,999': 3,
+    'More than 16,000': 4,
+  };
+
+  const academicMapping = {
+    'Level-1': 0,
+    'Level-2': 1,
+    'Level-3': 2,
+    'Level-4': 3,
+  };
+
+  if (!['female', 'male'].includes(data.gender)) {
+    throw new Error(
+      'The SVM model supports Female and Male categories only. Please select one of these categories to receive a prediction.'
+    );
+  }
+
+  const payload = {
+    Age: Number(data.age),
+    'Sleep Duration': sleepDurationMapping[data.modelSleepDuration],
+    'Physical Activity Level': Number(data.physicalActivityLevel),
+    'Stress Level': stressMapping[data.modelStressLevel],
+    'BMI Category': bmiMapping[data.bmiCategory],
+    'Systolic BP': Number(data.systolicBP),
+    'Diastolic BP': Number(data.diastolicBP),
+    'Heart Rate (bpm)': Number(data.heartRate),
+    'Daily Steps Category': stepsMapping[data.dailyStepsCategory],
+    'Academic Level': academicMapping[data.modelAcademicLevel],
+    Gender_Male: data.gender === 'male' ? 1 : 0,
+  };
+
+  // Ensure no category was accidentally left unmapped.
+  if (Object.values(payload).some((value) => !Number.isFinite(value))) {
+    throw new Error(
+      'Some assessment answers could not be converted into model inputs. Please review your answers.'
+    );
+  }
+
+  return payload;
+}
+
+export default function AssessmentPage({ onReturnHome, onViewInsights }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState(INITIAL_ASSESSMENT_DATA);
   const [completedSteps, setCompletedSteps] = useState([]);
@@ -33,6 +102,7 @@ export default function AssessmentPage({ onReturnHome }) {
   const [backendStatus, setBackendStatus] = useState('not checked');
   const [backendError, setBackendError] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
+  const [predictionResult, setPredictionResult] = useState(null);
 
   const formCardRef = useRef(null);
 
@@ -60,9 +130,11 @@ export default function AssessmentPage({ onReturnHome }) {
         return next;
       });
     }
+
+    setBackendError('');
   };
 
-  // Check the deployed backend before completing the assessment.
+  // Check whether the deployed backend and SVM model are available.
   const checkBackendConnection = async () => {
     setIsConnecting(true);
     setBackendError('');
@@ -85,18 +157,40 @@ export default function AssessmentPage({ onReturnHome }) {
       return true;
     } catch (error) {
       console.error('Backend connection error:', error);
-
       setBackendStatus('connection failed');
       setBackendError(
         error.message || 'Unable to connect to the backend.'
       );
-
       return false;
     } finally {
       setIsConnecting(false);
     }
   };
+// Send model inputs and the complete assessment to the backend.
+const requestPrediction = async () => {
+  const payload = buildPredictionPayload(formData);
 
+  const response = await fetch(`${API_URL}/predict`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      features: payload,
+      assessment: formData,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.detail || 'The SVM prediction request failed.'
+    );
+  }
+
+  return result;
+};
   const handleNext = async () => {
     const stepErrors = validateStep(currentStep, formData);
 
@@ -120,12 +214,50 @@ export default function AssessmentPage({ onReturnHome }) {
       return;
     }
 
-    // Check backend when the final assessment section is completed.
+    // Check the backend before requesting a prediction.
     const connected = await checkBackendConnection();
 
-    if (connected) {
+    if (!connected) {
+      return;
+    }
+
+    try {
+      setIsConnecting(true);
+      setBackendError('');
+
+      // Convert answers into the exact SVM input format.
+      const prediction = await requestPrediction();
+
+      setPredictionResult(prediction);
+
+      // Save both assessment answers and prediction.
+      const savedAssessment = {
+        ...formData,
+        prediction: prediction,
+        predictionDate: new Date().toISOString(),
+      };
+
+      localStorage.setItem(
+        'sleepwise_assessment',
+        JSON.stringify(savedAssessment)
+      );
+
+      setBackendStatus('prediction successful');
       setIsSubmitted(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth',
+      });
+    } catch (error) {
+      console.error('SVM prediction error:', error);
+
+      setBackendStatus('prediction failed');
+      setBackendError(
+        error.message || 'Unable to generate your sleep prediction.'
+      );
+    } finally {
+      setIsConnecting(false);
     }
   };
 
@@ -149,9 +281,14 @@ export default function AssessmentPage({ onReturnHome }) {
     setFormData(SAMPLE_STUDENT_PROFILE);
     setCompletedSteps([0, 1, 2, 3]);
     setErrors({});
+    setPredictionResult(null);
+    setBackendError('');
   };
 
   const handleReset = () => {
+    // Clear the previously saved assessment.
+    localStorage.removeItem('sleepwise_assessment');
+
     setFormData(INITIAL_ASSESSMENT_DATA);
     setCompletedSteps([]);
     setErrors({});
@@ -160,8 +297,12 @@ export default function AssessmentPage({ onReturnHome }) {
     setBackendStatus('not checked');
     setBackendError('');
     setIsConnecting(false);
+    setPredictionResult(null);
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
   };
 
   const activeStepMeta = ASSESSMENT_STEPS[currentStep];
@@ -245,13 +386,27 @@ export default function AssessmentPage({ onReturnHome }) {
 
         {/* Assessment Summary */}
         {isSubmitted ? (
-          <AssessmentSummary
-            formData={formData}
-            backendStatus={backendStatus}
-            onEdit={() => setIsSubmitted(false)}
-            onReset={handleReset}
-            onReturnHome={onReturnHome}
-          />
+  <div className="space-y-5">
+    <AssessmentSummary
+      formData={formData}
+      backendStatus={backendStatus}
+      predictionResult={predictionResult}
+      onEdit={() => setIsSubmitted(false)}
+      onReset={handleReset}
+      onReturnHome={onReturnHome}
+    />
+
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={onViewInsights}
+        className="inline-flex items-center gap-2 bg-brand-800 hover:bg-brand-900 text-white font-semibold px-7 py-3.5 rounded-full shadow-sm transition"
+      >
+        View My Insights
+        <ArrowRight className="w-4 h-4" />
+      </button>
+    </div>
+  </div>
         ) : (
           <>
             <AssessmentStepper
@@ -298,7 +453,7 @@ export default function AssessmentPage({ onReturnHome }) {
                     <div className="mb-6 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm text-rose-700 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>
-                        Backend connection failed: {backendError}
+                        Prediction error: {backendError}
                       </span>
                     </div>
                   )}
@@ -333,7 +488,7 @@ export default function AssessmentPage({ onReturnHome }) {
                       className="inline-flex items-center justify-center gap-2.5 bg-brand-800 hover:bg-brand-900 disabled:opacity-60 text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-pill hover:shadow-lg transition-all duration-200"
                     >
                       {isConnecting ? (
-                        <span>Connecting to backend...</span>
+                        <span>Generating Results...</span>
                       ) : currentStep < ASSESSMENT_STEPS.length - 1 ? (
                         <>
                           <span>Continue</span>
@@ -342,7 +497,7 @@ export default function AssessmentPage({ onReturnHome }) {
                       ) : (
                         <>
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>Complete Assessment</span>
+                          <span>Generate Sleep Result</span>
                         </>
                       )}
                     </button>

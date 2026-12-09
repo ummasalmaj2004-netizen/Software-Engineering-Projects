@@ -1,13 +1,13 @@
+
 import React, { useState } from 'react';
+import { supabase } from '../lib/supabase';
 import {
   Send,
   CheckCircle2,
   AlertCircle,
   MessageSquare,
-  Info,
   Sparkles,
   RotateCcw,
-  ArrowRight,
 } from 'lucide-react';
 
 const INITIAL_CONTACT_FORM = {
@@ -26,6 +26,7 @@ const FEEDBACK_TOPICS = [
 
 function validateContactForm(values) {
   const errors = {};
+
   const trimmedName = values.name.trim();
   const trimmedEmail = values.email.trim();
   const trimmedSubject = values.subject.trim();
@@ -40,29 +41,35 @@ function validateContactForm(values) {
   if (!trimmedEmail) {
     errors.email = 'Please enter your email address.';
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    errors.email = 'Please enter a valid email format (e.g. name@example.com).';
+    errors.email = 'Please enter a valid email address.';
   }
 
   if (!trimmedSubject) {
-    errors.subject = 'Please enter a subject for your message.';
+    errors.subject = 'Please enter a subject.';
   }
 
   if (!trimmedMessage) {
-    errors.message = 'Please enter your message or feedback.';
+    errors.message = 'Please enter your message.';
   } else if (trimmedMessage.length < 10) {
-    errors.message = 'Please write at least 10 characters so your feedback is clear.';
+    errors.message = 'Please write at least 10 characters.';
   }
 
   return errors;
 }
 
-export default function ContactPage({ onStartAssessment, onViewAbout }) {
+export default function ContactPage({ onViewAbout }) {
   const [formValues, setFormValues] = useState(INITIAL_CONTACT_FORM);
   const [errors, setErrors] = useState({});
   const [submittedPayload, setSubmittedPayload] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (field, value) => {
-    setFormValues((prev) => ({ ...prev, [field]: value }));
+    setFormValues((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -72,32 +79,59 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     const validationErrors = validateContactForm(formValues);
+
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
     setErrors({});
-    setSubmittedPayload({
+    setSubmitError('');
+    setIsSubmitting(true);
+
+    const payload = {
       name: formValues.name.trim(),
       email: formValues.email.trim(),
       subject: formValues.subject.trim(),
       message: formValues.message.trim(),
-    });
+    };
+
+    try {
+      const { error } = await supabase
+        .from('contact_messages')
+        .insert([payload]);
+
+      if (error) {
+        throw error;
+      }
+
+      setSubmittedPayload(payload);
+    } catch (error) {
+      console.error('Contact submission error:', error);
+
+      setSubmitError(
+        error.message ||
+        'Unable to submit your message. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setFormValues(INITIAL_CONTACT_FORM);
     setErrors({});
+    setSubmitError('');
     setSubmittedPayload(null);
   };
 
   return (
     <main className="relative overflow-hidden py-8 sm:py-12 lg:py-14">
-      {/* Subtle Organic Curve Accent matching Homepage */}
+
       <div className="absolute top-0 right-0 -z-10 w-full h-full max-w-4xl pointer-events-none opacity-70">
         <svg
           viewBox="0 0 800 600"
@@ -110,8 +144,16 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
             fill="url(#contact-organic-gradient)"
             opacity="0.35"
           />
+
           <defs>
-            <linearGradient id="contact-organic-gradient" x1="100" y1="50" x2="750" y2="600" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="contact-organic-gradient"
+              x1="100"
+              y1="50"
+              x2="750"
+              y2="600"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop stopColor="#D5EFE2" />
               <stop offset="0.6" stopColor="#EAF5EF" />
               <stop offset="1" stopColor="#F5FAF7" />
@@ -121,56 +163,86 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
         {/* Heading */}
         <div className="max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF5EF] border border-[#D1EADB] text-brand-800 text-xs sm:text-sm font-semibold tracking-wide">
             <MessageSquare className="w-4 h-4" />
             <span>Contact & Feedback</span>
           </div>
+
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-            Share Feedback on <span className="text-brand-800">SleepWise AI</span>
+            Share Feedback on{' '}
+            <span className="text-brand-800">SleepWise AI</span>
           </h1>
+
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-            Have thoughts on the student sleep assessment, insights dashboard, or overall experience? Use the feedback form below to preview how inquiries are structured.
+            Have thoughts on the student sleep assessment, insights dashboard,
+            or overall experience? Use the feedback form below to share your
+            questions, suggestions, and feedback.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Contact Form / Success Card */}
+
+          {/* Contact Form */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6 sm:p-8">
+
               {submittedPayload ? (
                 <div className="space-y-6">
+
                   <div className="flex items-start gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-[#EAF5EF] text-brand-800 flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
+
                     <div>
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EAF5EF] border border-[#D1EADB] text-brand-800 text-[11px] font-semibold mb-1">
-                        Frontend Demonstration Complete
+                        Successfully Submitted
                       </span>
+
                       <h2 className="text-2xl font-extrabold text-gray-900">
-                        Message Validated & Ready
+                        Thank You for Your Feedback!
                       </h2>
+
                       <p className="text-sm text-gray-600 mt-1 leading-relaxed">
-                        Thank you, <span className="font-semibold text-gray-900">{submittedPayload.name}</span>. Your feedback passed validation. Because no backend or email delivery service is connected yet, this message has not been transmitted to a server.
+                        Thank you,{' '}
+                        <span className="font-semibold text-gray-900">
+                          {submittedPayload.name}
+                        </span>
+                        . Your message has been successfully saved.
                       </p>
                     </div>
                   </div>
 
                   <div className="rounded-2xl bg-sage-50/80 border border-emerald-100 p-5 space-y-2.5 text-sm">
+
                     <div className="flex flex-wrap justify-between gap-2 border-b border-emerald-100 pb-2">
-                      <span className="text-xs font-medium text-gray-500">From</span>
+                      <span className="text-xs font-medium text-gray-500">
+                        From
+                      </span>
+
                       <span className="font-semibold text-gray-900">
                         {submittedPayload.name} ({submittedPayload.email})
                       </span>
                     </div>
+
                     <div className="flex flex-wrap justify-between gap-2 border-b border-emerald-100 pb-2">
-                      <span className="text-xs font-medium text-gray-500">Subject</span>
-                      <span className="font-semibold text-gray-900">{submittedPayload.subject}</span>
+                      <span className="text-xs font-medium text-gray-500">
+                        Subject
+                      </span>
+
+                      <span className="font-semibold text-gray-900">
+                        {submittedPayload.subject}
+                      </span>
                     </div>
+
                     <div className="pt-1">
-                      <p className="text-xs font-medium text-gray-500 mb-1">Message Preview</p>
+                      <p className="text-xs font-medium text-gray-500 mb-1">
+                        Message
+                      </p>
+
                       <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
                         {submittedPayload.message}
                       </p>
@@ -183,25 +255,46 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                     className="inline-flex items-center gap-2 bg-brand-800 hover:bg-brand-900 text-white font-semibold text-sm px-6 py-3 rounded-full shadow-pill transition"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>Send Another Feedback Preview</span>
+                    <span>Send Another Message</span>
                   </button>
+
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-5">
+
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="space-y-5"
+                >
+
+                  {submitError && (
+                    <p className="text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">
+                      {submitError}
+                    </p>
+                  )}
+
                   <div className="pb-4 border-b border-emerald-100/70">
                     <h2 className="text-xl font-extrabold text-gray-900">
                       Send a Message
                     </h2>
+
                     <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                      All fields are required. You can pick a suggested topic or type your own subject.
+                      All fields are required. You can pick a suggested topic
+                      or type your own subject.
                     </p>
                   </div>
 
+                  {/* Name and Email */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
                     <div>
-                      <label htmlFor="contact-name" className="block text-sm font-bold text-gray-900 mb-1.5">
+                      <label
+                        htmlFor="contact-name"
+                        className="block text-sm font-bold text-gray-900 mb-1.5"
+                      >
                         Name <span className="text-brand-700">*</span>
                       </label>
+
                       <input
                         id="contact-name"
                         type="text"
@@ -214,6 +307,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                             : 'border-emerald-100/90 focus:border-brand-700 focus:ring-brand-700/15'
                         }`}
                       />
+
                       {errors.name && (
                         <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -223,9 +317,13 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                     </div>
 
                     <div>
-                      <label htmlFor="contact-email" className="block text-sm font-bold text-gray-900 mb-1.5">
+                      <label
+                        htmlFor="contact-email"
+                        className="block text-sm font-bold text-gray-900 mb-1.5"
+                      >
                         Email <span className="text-brand-700">*</span>
                       </label>
+
                       <input
                         id="contact-email"
                         type="email"
@@ -238,6 +336,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                             : 'border-emerald-100/90 focus:border-brand-700 focus:ring-brand-700/15'
                         }`}
                       />
+
                       {errors.email && (
                         <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -247,10 +346,15 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                     </div>
                   </div>
 
+                  {/* Subject */}
                   <div>
-                    <label htmlFor="contact-subject" className="block text-sm font-bold text-gray-900 mb-1.5">
+                    <label
+                      htmlFor="contact-subject"
+                      className="block text-sm font-bold text-gray-900 mb-1.5"
+                    >
                       Subject <span className="text-brand-700">*</span>
                     </label>
+
                     <input
                       id="contact-subject"
                       type="text"
@@ -263,6 +367,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                           : 'border-emerald-100/90 focus:border-brand-700 focus:ring-brand-700/15'
                       }`}
                     />
+
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {FEEDBACK_TOPICS.map((topic) => (
                         <button
@@ -275,6 +380,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                         </button>
                       ))}
                     </div>
+
                     {errors.subject && (
                       <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -283,10 +389,15 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                     )}
                   </div>
 
+                  {/* Message */}
                   <div>
-                    <label htmlFor="contact-message" className="block text-sm font-bold text-gray-900 mb-1.5">
+                    <label
+                      htmlFor="contact-message"
+                      className="block text-sm font-bold text-gray-900 mb-1.5"
+                    >
                       Message <span className="text-brand-700">*</span>
                     </label>
+
                     <textarea
                       id="contact-message"
                       rows={5}
@@ -299,6 +410,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                           : 'border-emerald-100/90 focus:border-brand-700 focus:ring-brand-700/15'
                       }`}
                     />
+
                     {errors.message && (
                       <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -307,18 +419,21 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                     )}
                   </div>
 
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs text-gray-400">
-                      Frontend demo mode • No server submission yet
-                    </span>
+                  {/* Submit Button */}
+                  <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2.5 bg-brand-800 hover:bg-brand-900 text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-pill hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-2.5 bg-brand-800 hover:bg-brand-900 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-pill transition-all duration-200"
                     >
-                      <span>Submit Feedback</span>
+                      <span>
+                        {isSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                      </span>
+
                       <Send className="w-4 h-4" />
                     </button>
                   </div>
+
                 </form>
               )}
             </div>
@@ -326,64 +441,59 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
 
           {/* Side Guidance Cards */}
           <aside className="lg:col-span-5 space-y-5">
-            <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EAF5EF] text-brand-800 flex items-center justify-center shrink-0">
-                  <Info className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-gray-900">
-                    Frontend Demonstration Notice
-                  </h2>
-                  <p className="text-xs text-brand-700 font-semibold">
-                    Local form validation active
-                  </p>
-                </div>
-              </div>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                This Contact page demonstrates form validation, topic selection, and submission feedback. No backend server or email service is currently connected, so messages are not sent externally.
-              </p>
-            </div>
 
+            {/* Helpful Feedback Areas */}
             <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6 space-y-4">
+
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
+
                 <h2 className="text-base font-bold text-gray-900">
                   Helpful Feedback Areas
                 </h2>
               </div>
+
               <ul className="space-y-2.5 text-sm text-gray-600">
+
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-700 mt-2 shrink-0" />
-                  <span>Clarity of sleep assessment questions and student schedule options</span>
+                  <span>
+                    Clarity of sleep assessment questions and student schedule options
+                  </span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-700 mt-2 shrink-0" />
-                  <span>Readability of sleep duration and stress charts on Insights</span>
+                  <span>
+                    Readability of sleep duration and stress charts on Insights
+                  </span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-700 mt-2 shrink-0" />
-                  <span>Suggestions for student-friendly sleep hygiene recommendations</span>
+                  <span>
+                    Suggestions for student-friendly sleep hygiene recommendations
+                  </span>
                 </li>
+
               </ul>
             </div>
 
+            {/* Explore SleepWise AI */}
             <div className="bg-gradient-to-br from-brand-800 to-brand-900 text-white rounded-3xl p-6 shadow-card space-y-4">
-              <h2 className="text-lg font-bold">Explore SleepWise AI</h2>
+
+              <h2 className="text-lg font-bold">
+                Explore SleepWise AI
+              </h2>
+
               <p className="text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
-                Want to learn more about the project goals or test the 4-step student sleep check-in?
+                Want to learn more about the project goals or test the
+                4-step student sleep check-in?
               </p>
+
               <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={onStartAssessment}
-                  className="inline-flex items-center gap-2 bg-white text-brand-900 hover:bg-emerald-50 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full transition"
-                >
-                  <span>Start Assessment</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
                 <button
                   type="button"
                   onClick={onViewAbout}
@@ -392,6 +502,7 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
                   <span>About Project</span>
                 </button>
               </div>
+
             </div>
           </aside>
         </div>
@@ -399,3 +510,4 @@ export default function ContactPage({ onStartAssessment, onViewAbout }) {
     </main>
   );
 }
+

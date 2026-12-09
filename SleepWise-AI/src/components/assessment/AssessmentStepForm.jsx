@@ -1,9 +1,16 @@
+
 import React from 'react';
 import { AlertCircle, Check } from 'lucide-react';
+
 import {
   GENDER_OPTIONS,
   ACADEMIC_LEVEL_OPTIONS,
+  MODEL_ACADEMIC_LEVEL_OPTIONS,
   CLASS_SCHEDULE_OPTIONS,
+  MODEL_SLEEP_DURATION_OPTIONS,
+  MODEL_STRESS_LEVEL_OPTIONS,
+  BMI_CATEGORY_OPTIONS,
+  DAILY_STEPS_OPTIONS,
   CONSISTENCY_OPTIONS,
   LATENCY_OPTIONS,
   NAP_OPTIONS,
@@ -24,8 +31,13 @@ function FieldLabel({ label, hint, required, error }) {
           {label}
           {required && <span className="text-brand-700 ml-1">*</span>}
         </label>
-        {hint && <span className="text-xs text-gray-400 hidden sm:inline">{hint}</span>}
+        {hint && (
+          <span className="text-xs text-gray-400 hidden sm:inline">
+            {hint}
+          </span>
+        )}
       </div>
+
       {error && (
         <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -48,10 +60,17 @@ function OptionGroup({
 }) {
   return (
     <div>
-      <FieldLabel label={label} hint={hint} required={required} error={error} />
+      <FieldLabel
+        label={label}
+        hint={hint}
+        required={required}
+        error={error}
+      />
+
       <div className={`grid ${columns} gap-2.5`}>
         {options.map((option) => {
           const isSelected = value === option.value;
+
           return (
             <button
               key={option.value}
@@ -65,13 +84,23 @@ function OptionGroup({
               }`}
             >
               <div className="min-w-0">
-                <p className={`text-sm ${isSelected ? 'font-bold text-brand-900' : 'font-medium text-gray-800'}`}>
+                <p
+                  className={`text-sm ${
+                    isSelected
+                      ? 'font-bold text-brand-900'
+                      : 'font-medium text-gray-800'
+                  }`}
+                >
                   {option.label}
                 </p>
+
                 {option.hint && (
-                  <p className="text-xs text-gray-500 mt-0.5">{option.hint}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {option.hint}
+                  </p>
                 )}
               </div>
+
               <span
                 className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                   isSelected
@@ -107,13 +136,17 @@ function ScaleControl({
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
           <p className="text-sm font-bold text-gray-900">{label}</p>
-          {hint && <p className="text-xs text-gray-500 mt-0.5">{hint}</p>}
+          {hint && (
+            <p className="text-xs text-gray-500 mt-0.5">{hint}</p>
+          )}
         </div>
+
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200/80 shadow-sm">
           <span className="text-base font-extrabold text-brand-800">
             {value}
             {unit}
           </span>
+
           {badgeText && (
             <span className="text-xs font-semibold text-brand-700 border-l border-emerald-100 pl-2">
               {badgeText}
@@ -159,6 +192,34 @@ function getQualityBadge(level) {
   return 'Restorative';
 }
 
+function NumberInput({
+  label,
+  hint,
+  value,
+  onChange,
+  error,
+  min,
+  max,
+  placeholder,
+}) {
+  return (
+    <div>
+      <FieldLabel label={label} hint={hint} required error={error} />
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) =>
+          onChange(e.target.value === '' ? '' : Number(e.target.value))
+        }
+        className="w-full px-4 py-3 rounded-2xl border border-emerald-100/90 bg-white text-gray-900 font-semibold focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 transition"
+      />
+    </div>
+  );
+}
+
 export default function AssessmentStepForm({
   currentStep,
   formData,
@@ -167,14 +228,18 @@ export default function AssessmentStepForm({
 }) {
   const handleSymptomToggle = (value) => {
     const current = formData.symptoms || [];
+
     if (value === 'none') {
       onFieldChange('symptoms', current.includes('none') ? [] : ['none']);
       return;
     }
+
     const withoutNone = current.filter((item) => item !== 'none');
+
     const updated = withoutNone.includes(value)
       ? withoutNone.filter((item) => item !== value)
       : [...withoutNone, value];
+
     onFieldChange('symptoms', updated);
   };
 
@@ -189,22 +254,27 @@ export default function AssessmentStepForm({
               required
               error={errors.age}
             />
-            <div className="flex items-center gap-3">
-              <input
-                type="number"
-                min={16}
-                max={65}
-                value={formData.age}
-                onChange={(e) => onFieldChange('age', e.target.value === '' ? '' : Number(e.target.value))}
-                className="w-full px-4 py-3 rounded-2xl border border-emerald-100/90 bg-white text-gray-900 font-semibold focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 transition"
-                placeholder="e.g. 21"
-              />
-            </div>
+
+            <input
+              type="number"
+              min={16}
+              max={65}
+              value={formData.age}
+              onChange={(e) =>
+                onFieldChange(
+                  'age',
+                  e.target.value === '' ? '' : Number(e.target.value)
+                )
+              }
+              className="w-full px-4 py-3 rounded-2xl border border-emerald-100/90 bg-white text-gray-900 font-semibold focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 transition"
+              placeholder="e.g. 21"
+            />
           </div>
 
           <div className="bg-sage-50/70 rounded-2xl p-4 border border-emerald-100/80 flex items-center">
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              Your academic routine and age help contextualize sleep timing norms for university students.
+              Your academic routine and age help contextualize sleep timing
+              patterns for university students.
             </p>
           </div>
         </div>
@@ -219,6 +289,16 @@ export default function AssessmentStepForm({
           columns="grid-cols-2 sm:grid-cols-4"
         />
 
+        {formData.gender &&
+          formData.gender !== 'female' &&
+          formData.gender !== 'male' && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+              The current SVM model was trained using Female and Male
+              categories only. This selection can still be recorded, but
+              cannot be used for an SVM prediction.
+            </p>
+          )}
+
         <OptionGroup
           label="Academic Level"
           required
@@ -227,6 +307,21 @@ export default function AssessmentStepForm({
           onChange={(val) => onFieldChange('academicLevel', val)}
           error={errors.academicLevel}
         />
+
+        <OptionGroup
+          label="Dataset Academic Level"
+          hint="Select the matching level used in the model dataset"
+          required
+          options={MODEL_ACADEMIC_LEVEL_OPTIONS}
+          value={formData.modelAcademicLevel}
+          onChange={(val) => onFieldChange('modelAcademicLevel', val)}
+          error={errors.modelAcademicLevel}
+        />
+
+        <p className="text-xs text-gray-500 -mt-3">
+          Level-1 to Level-4 are the categories used by the trained model.
+          Choose the category that matches your dataset classification.
+        </p>
 
         <OptionGroup
           label="Typical Class or Study Schedule"
@@ -243,18 +338,25 @@ export default function AssessmentStepForm({
   if (currentStep === 1) {
     return (
       <div className="space-y-6">
-        <ScaleControl
+        <OptionGroup
           label="Average Nightly Sleep Duration"
-          hint="Estimate your actual sleep hours on a typical semester week"
-          value={formData.sleepDuration}
-          min={3}
-          max={12}
-          step={0.5}
-          unit=" hrs"
-          onChange={(val) => onFieldChange('sleepDuration', val)}
-          badgeText={getDurationBadge(formData.sleepDuration)}
-          leftLabel="3 hrs"
-          rightLabel="12 hrs"
+          hint="Select the category that best describes your usual sleep"
+          required
+          options={MODEL_SLEEP_DURATION_OPTIONS}
+          value={formData.modelSleepDuration}
+          onChange={(val) => {
+            onFieldChange('modelSleepDuration', val);
+
+            const hours = {
+              'Less than 4 hours': 3,
+              '4-5 hours': 4.5,
+              '6-7 hours': 6.5,
+              '8 hours or more': 8,
+            };
+
+            onFieldChange('sleepDuration', hours[val]);
+          }}
+          error={errors.modelSleepDuration}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -362,6 +464,41 @@ export default function AssessmentStepForm({
           error={errors.physicalActivity}
         />
 
+        <NumberInput
+          label="Physical Activity Level"
+          hint="Enter a value from the dataset scale (10–120)"
+          value={formData.physicalActivityLevel}
+          onChange={(val) => onFieldChange('physicalActivityLevel', val)}
+          min={10}
+          max={120}
+          placeholder="Enter value (10–120)"
+          error={errors.physicalActivityLevel}
+        />
+
+        <p className="text-xs text-gray-500 -mt-4">
+          Enter the numerical value using the same scale as the training
+          dataset. The measurement unit has not been confirmed.
+        </p>
+
+        <OptionGroup
+          label="BMI Category"
+          hint="Choose your category based on your known BMI"
+          required
+          options={BMI_CATEGORY_OPTIONS}
+          value={formData.bmiCategory}
+          onChange={(val) => onFieldChange('bmiCategory', val)}
+          error={errors.bmiCategory}
+        />
+
+        <OptionGroup
+          label="Daily Steps Category"
+          required
+          options={DAILY_STEPS_OPTIONS}
+          value={formData.dailyStepsCategory}
+          onChange={(val) => onFieldChange('dailyStepsCategory', val)}
+          error={errors.dailyStepsCategory}
+        />
+
         <OptionGroup
           label="Late-Night Studying or All-Nighters"
           required
@@ -375,35 +512,31 @@ export default function AssessmentStepForm({
     );
   }
 
+  // Step 4: Stress & Symptoms
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <ScaleControl
-          label="Academic & Personal Stress Level"
-          hint="1 = Very calm, 10 = Overwhelmed"
-          value={formData.stressLevel}
-          min={1}
-          max={10}
-          unit="/10"
-          onChange={(val) => onFieldChange('stressLevel', val)}
-          badgeText={getStressBadge(formData.stressLevel)}
-          leftLabel="1 (Low)"
-          rightLabel="10 (Extreme)"
-        />
+      <OptionGroup
+        label="Academic & Personal Stress Level"
+        hint="Select the category that best describes your current stress"
+        required
+        options={MODEL_STRESS_LEVEL_OPTIONS}
+        value={formData.modelStressLevel}
+        onChange={(val) => onFieldChange('modelStressLevel', val)}
+        error={errors.modelStressLevel}
+      />
 
-        <ScaleControl
-          label="Subjective Sleep Quality"
-          hint="How rested do you feel upon waking?"
-          value={formData.sleepQuality}
-          min={1}
-          max={10}
-          unit="/10"
-          onChange={(val) => onFieldChange('sleepQuality', val)}
-          badgeText={getQualityBadge(formData.sleepQuality)}
-          leftLabel="1 (Very Poor)"
-          rightLabel="10 (Excellent)"
-        />
-      </div>
+      <ScaleControl
+        label="Subjective Sleep Quality"
+        hint="How rested do you feel upon waking?"
+        value={formData.sleepQuality}
+        min={1}
+        max={10}
+        unit="/10"
+        onChange={(val) => onFieldChange('sleepQuality', val)}
+        badgeText={getQualityBadge(formData.sleepQuality)}
+        leftLabel="1 (Very Poor)"
+        rightLabel="10 (Excellent)"
+      />
 
       <OptionGroup
         label="Daytime Sleepiness Level"
@@ -414,6 +547,50 @@ export default function AssessmentStepForm({
         error={errors.daytimeSleepiness}
       />
 
+      <div className="bg-sage-50/70 rounded-2xl p-4 sm:p-5 border border-emerald-100/80 space-y-4">
+        <div>
+          <h3 className="text-sm font-bold text-gray-900">
+            Health Measurements
+          </h3>
+          <p className="text-xs text-gray-500 mt-1">
+            These measurements are required by the sleep disorder prediction
+            model. Enter your known measurements accurately. Do not guess.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <NumberInput
+            label="Systolic Blood Pressure"
+            hint="Upper number (mmHg)"
+            value={formData.systolicBP}
+            onChange={(val) => onFieldChange('systolicBP', val)}
+            min={1}
+            placeholder="e.g. 120"
+            error={errors.systolicBP}
+          />
+
+          <NumberInput
+            label="Diastolic Blood Pressure"
+            hint="Lower number (mmHg)"
+            value={formData.diastolicBP}
+            onChange={(val) => onFieldChange('diastolicBP', val)}
+            min={1}
+            placeholder="e.g. 80"
+            error={errors.diastolicBP}
+          />
+
+          <NumberInput
+            label="Heart Rate"
+            hint="Beats per minute (bpm)"
+            value={formData.heartRate}
+            onChange={(val) => onFieldChange('heartRate', val)}
+            min={1}
+            placeholder="e.g. 75"
+            error={errors.heartRate}
+          />
+        </div>
+      </div>
+
       <div>
         <FieldLabel
           label="Sleep Symptoms & Indicators"
@@ -421,9 +598,13 @@ export default function AssessmentStepForm({
           required
           error={errors.symptoms}
         />
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {SYMPTOM_OPTIONS.map((symptom) => {
-            const isSelected = (formData.symptoms || []).includes(symptom.value);
+            const isSelected = (formData.symptoms || []).includes(
+              symptom.value
+            );
+
             return (
               <button
                 key={symptom.value}
@@ -436,9 +617,16 @@ export default function AssessmentStepForm({
                     : 'bg-white border-emerald-100/90 hover:border-brand-300 hover:bg-sage-50/60 text-gray-700'
                 }`}
               >
-                <span className={`text-sm ${isSelected ? 'font-bold text-brand-900' : 'font-medium text-gray-800'}`}>
+                <span
+                  className={`text-sm ${
+                    isSelected
+                      ? 'font-bold text-brand-900'
+                      : 'font-medium text-gray-800'
+                  }`}
+                >
                   {symptom.label}
                 </span>
+
                 <span
                   className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
@@ -446,7 +634,9 @@ export default function AssessmentStepForm({
                       : 'border-emerald-200 bg-white'
                   }`}
                 >
-                  {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  {isSelected && (
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  )}
                 </span>
               </button>
             );

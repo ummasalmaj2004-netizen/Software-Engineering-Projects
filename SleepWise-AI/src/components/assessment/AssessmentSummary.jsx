@@ -1,8 +1,6 @@
-
 import React from 'react';
 import {
   CheckCircle2,
-  Cpu,
   Edit3,
   RotateCcw,
   Home,
@@ -10,6 +8,7 @@ import {
   Coffee,
   Activity,
   User,
+  Brain,
 } from 'lucide-react';
 
 import {
@@ -45,16 +44,17 @@ export default function AssessmentSummary({
   onEdit,
   onReset,
   onReturnHome,
-  backendStatus,
+  predictionResult,
 }) {
   const selectedSymptomLabels = (formData.symptoms || []).map(
     (val) => getOptionLabel(SYMPTOM_OPTIONS, val)
   );
 
-  const isConnected = backendStatus === 'connected';
+  const predictionLabel =
+    predictionResult?.sleep_disorder || 'Prediction unavailable';
 
   return (
-    <div className="space-y-6">
+   <div className="space-y-6">
       {/* Completion Banner */}
       <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
@@ -71,7 +71,8 @@ export default function AssessmentSummary({
             <p className="text-sm sm:text-base text-gray-600 max-w-2xl leading-relaxed">
               Thank you for completing all four sections. Your
               lifestyle, sleep schedule, and symptom profile are
-              displayed below.
+              displayed below, together with your AI-generated
+              sleep prediction.
             </p>
           </div>
 
@@ -93,110 +94,36 @@ export default function AssessmentSummary({
               <RotateCcw className="w-4 h-4" />
               <span>Start Over</span>
             </button>
-          </div>
-        </div>
-
-        {/* Backend Connection Status */}
-        <div className="mt-6 rounded-2xl bg-sage-50 border border-emerald-200/80 p-4 sm:p-5 flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-brand-800 text-white flex items-center justify-center shrink-0">
-            <Cpu className="w-5 h-5" />
-          </div>
-
-          <div>
-            <p className="text-sm font-bold text-gray-900">
-              Backend Connection
-            </p>
-
-            <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">
-              {isConnected
-                ? 'Connected successfully. The SleepWise AI backend is running and the SVM model is loaded.'
-                : `Backend status: ${backendStatus}.`}
-            </p>
-
-            <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-              The connection has been verified. SVM predictions
-              are not yet generated because the assessment inputs
-              still need to be mapped to the model's required
-              features.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Summary Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Student Profile */}
-        <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center">
-              <User className="w-5 h-5" />
-            </div>
-
-            <div>
-              <h3 className="text-base font-bold text-gray-900">
-                Student Profile
-              </h3>
-              <p className="text-xs text-gray-500">
-                Demographics & academic routine
-              </p>
-            </div>
-          </div>
-
-          <SummaryRow label="Age" value={`${formData.age} years`} />
-          <SummaryRow
-            label="Gender"
-            value={getOptionLabel(GENDER_OPTIONS, formData.gender)}
-          />
-          <SummaryRow
-            label="Academic Level"
-            value={getOptionLabel(ACADEMIC_LEVEL_OPTIONS, formData.academicLevel)}
-          />
-          <SummaryRow
-            label="Class Schedule"
-            value={getOptionLabel(CLASS_SCHEDULE_OPTIONS, formData.classSchedule)}
-          />
-        </div>
-
-        {/* Sleep Patterns */}
-        <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center">
-              <Moon className="w-5 h-5" />
-            </div>
-
-            <div>
-              <h3 className="text-base font-bold text-gray-900">
-                Sleep Patterns
-              </h3>
-              <p className="text-xs text-gray-500">
-                Duration, timing & latency
-              </p>
-            </div>
-          </div>
-
-          <SummaryRow
-            label="Average Duration"
+                        label="Average Duration"
             value={`${formData.sleepDuration} hours / night`}
+          
+
+          <SummaryRow
+            label="Model Sleep Duration"
+            value={formData.modelSleepDuration || 'Not provided'}
           />
+
           <SummaryRow
             label="Bedtime → Wake Time"
             value={`${formData.bedtime} → ${formData.wakeTime}`}
           />
+
           <SummaryRow
             label="Consistency"
             value={getOptionLabel(CONSISTENCY_OPTIONS, formData.bedtimeConsistency)}
           />
+
           <SummaryRow
             label="Time to Fall Asleep"
             value={getOptionLabel(LATENCY_OPTIONS, formData.sleepLatency)}
           />
+
           <SummaryRow
             label="Daytime Naps"
             value={getOptionLabel(NAP_OPTIONS, formData.daytimeNaps)}
           />
         </div>
-
-        {/* Lifestyle */}
+                {/* Lifestyle */}
         <div className="bg-white rounded-3xl border border-emerald-100/80 shadow-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center">
@@ -217,18 +144,36 @@ export default function AssessmentSummary({
             label="Daily Caffeine"
             value={getOptionLabel(CAFFEINE_CUPS_OPTIONS, formData.caffeineCups)}
           />
+
           <SummaryRow
             label="Last Caffeine Timing"
             value={getOptionLabel(LAST_CAFFEINE_OPTIONS, formData.lastCaffeineTime)}
           />
+
           <SummaryRow
             label="Pre-Sleep Screen Time"
             value={getOptionLabel(SCREEN_TIME_OPTIONS, formData.preSleepScreenTime)}
           />
+
           <SummaryRow
             label="Physical Activity"
             value={getOptionLabel(ACTIVITY_OPTIONS, formData.physicalActivity)}
           />
+           <SummaryRow
+            label="Physical Activity Level (Model)"
+            value={formData.physicalActivityLevel ?? 'Not provided'}
+          />
+
+          <SummaryRow
+            label="BMI Category"
+            value={formData.bmiCategory || 'Not provided'}
+          />
+
+          <SummaryRow
+            label="Daily Steps Category"
+            value={formData.dailyStepsCategory || 'Not provided'}
+          />
+
           <SummaryRow
             label="Late-Night Studying"
             value={getOptionLabel(LATE_STUDY_OPTIONS, formData.lateNightStudy)}
@@ -244,10 +189,10 @@ export default function AssessmentSummary({
 
             <div>
               <h3 className="text-base font-bold text-gray-900">
-                Stress & Symptoms
+                Stress & Health Indicators
               </h3>
               <p className="text-xs text-gray-500">
-                Subjective quality & indicators
+                Stress, blood pressure & symptoms
               </p>
             </div>
           </div>
@@ -256,13 +201,35 @@ export default function AssessmentSummary({
             label="Academic Stress Level"
             value={`${formData.stressLevel} / 10`}
           />
+
+          <SummaryRow
+            label="Model Stress Level"
+            value={formData.modelStressLevel || 'Not provided'}
+          />
+
           <SummaryRow
             label="Subjective Sleep Quality"
             value={`${formData.sleepQuality} / 10`}
           />
+
           <SummaryRow
             label="Daytime Sleepiness"
             value={getOptionLabel(SLEEPINESS_OPTIONS, formData.daytimeSleepiness)}
+          />
+
+          <SummaryRow
+            label="Systolic Blood Pressure"
+            value={`${formData.systolicBP} mmHg`}
+          />
+
+          <SummaryRow
+            label="Diastolic Blood Pressure"
+            value={`${formData.diastolicBP} mmHg`}
+          />
+
+          <SummaryRow
+            label="Heart Rate"
+            value={`${formData.heartRate} bpm`}
           />
 
           <div className="pt-3">
@@ -284,7 +251,7 @@ export default function AssessmentSummary({
         </div>
       </div>
 
-      {/* Return Home */}
+            {/* Return Home */}
       <div className="flex justify-center pt-2">
         <button
           type="button"
@@ -294,7 +261,8 @@ export default function AssessmentSummary({
           <Home className="w-4 h-4" />
           <span>Return to Homepage</span>
         </button>
-      </div>
+           </div>
     </div>
+  </div>
   );
 }

@@ -1,3 +1,4 @@
+
 export const ASSESSMENT_STEPS = [
   {
     id: 'profile',
@@ -30,10 +31,12 @@ export const INITIAL_ASSESSMENT_DATA = {
   age: 21,
   gender: '',
   academicLevel: '',
+  modelAcademicLevel: '',
   classSchedule: '',
 
   // Step 2: Sleep Patterns
   sleepDuration: 6.5,
+  modelSleepDuration: '',
   bedtime: '00:30',
   wakeTime: '07:00',
   bedtimeConsistency: '',
@@ -45,21 +48,32 @@ export const INITIAL_ASSESSMENT_DATA = {
   lastCaffeineTime: '',
   preSleepScreenTime: '',
   physicalActivity: '',
+  physicalActivityLevel: '',
   lateNightStudy: '',
+  bmiCategory: '',
+  dailyStepsCategory: '',
 
   // Step 4: Stress & Symptoms
   stressLevel: 6,
+  modelStressLevel: '',
   sleepQuality: 6,
   daytimeSleepiness: '',
   symptoms: [],
+
+  // Health measurements required by the SVM
+  systolicBP: '',
+  diastolicBP: '',
+  heartRate: '',
 };
 
 export const SAMPLE_STUDENT_PROFILE = {
   age: 22,
   gender: 'female',
   academicLevel: 'undergrad-junior-senior',
+  modelAcademicLevel: 'Level-3',
   classSchedule: 'morning',
   sleepDuration: 5.5,
+  modelSleepDuration: '4-5 hours',
   bedtime: '01:30',
   wakeTime: '07:00',
   bedtimeConsistency: 'irregular-weekends',
@@ -69,11 +83,18 @@ export const SAMPLE_STUDENT_PROFILE = {
   lastCaffeineTime: 'after-4pm',
   preSleepScreenTime: 'over-60',
   physicalActivity: '1-2-days',
+  physicalActivityLevel: 50,
   lateNightStudy: 'weekly',
+  bmiCategory: 'Normal (BMI 18.5–24.9)',
+  dailyStepsCategory: '8,000–11,999',
+  modelStressLevel: 'High',
   stressLevel: 8,
   sleepQuality: 4,
   daytimeSleepiness: 'moderate',
   symptoms: ['difficulty-falling-asleep', 'daytime-fatigue'],
+  systolicBP: 120,
+  diastolicBP: 75,
+  heartRate: 75,
 };
 
 export const GENDER_OPTIONS = [
@@ -81,6 +102,14 @@ export const GENDER_OPTIONS = [
   { value: 'male', label: 'Male' },
   { value: 'non-binary', label: 'Non-binary' },
   { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+];
+
+// Academic options used by the SVM dataset
+export const MODEL_ACADEMIC_LEVEL_OPTIONS = [
+  { value: 'Level-1', label: 'Level-1' },
+  { value: 'Level-2', label: 'Level-2' },
+  { value: 'Level-3', label: 'Level-3' },
+  { value: 'Level-4', label: 'Level-4' },
 ];
 
 export const ACADEMIC_LEVEL_OPTIONS = [
@@ -95,6 +124,40 @@ export const CLASS_SCHEDULE_OPTIONS = [
   { value: 'afternoon', label: 'Afternoon / Evening', hint: 'Later start times' },
   { value: 'mixed', label: 'Mixed / Rotating', hint: 'Varies day to day' },
   { value: 'flexible', label: 'Self-Paced / Thesis', hint: 'Mostly flexible hours' },
+];
+
+// Exact sleep-duration categories used by the SVM
+export const MODEL_SLEEP_DURATION_OPTIONS = [
+  { value: 'Less than 4 hours', label: 'Less than 4 hours' },
+  { value: '4-5 hours', label: '4–5 hours' },
+  { value: '6-7 hours', label: '6–7 hours' },
+  { value: '8 hours or more', label: '8 hours or more' },
+];
+
+// Exact stress categories used by the SVM
+export const MODEL_STRESS_LEVEL_OPTIONS = [
+  { value: 'Very Low', label: 'Very Low' },
+  { value: 'Low', label: 'Low' },
+  { value: 'Moderate', label: 'Moderate' },
+  { value: 'High', label: 'High' },
+  { value: 'Very High', label: 'Very High' },
+];
+
+// Exact BMI categories used by the SVM
+export const BMI_CATEGORY_OPTIONS = [
+  { value: 'Underweight (BMI < 18.5)', label: 'Underweight' },
+  { value: 'Normal (BMI 18.5–24.9)', label: 'Normal' },
+  { value: 'Overweight (BMI 25–29.9)', label: 'Overweight' },
+  { value: 'Obese (BMI ≥ 30)', label: 'Obese' },
+];
+
+// Exact daily-step categories used by the SVM
+export const DAILY_STEPS_OPTIONS = [
+  { value: 'Less than 4,999', label: 'Less than 4,999 steps' },
+  { value: '5,000–7,999', label: '5,000–7,999 steps' },
+  { value: '8,000–11,999', label: '8,000–11,999 steps' },
+  { value: '12,000–15,999', label: '12,000–15,999 steps' },
+  { value: 'More than 16,000', label: 'More than 16,000 steps' },
 ];
 
 export const CONSISTENCY_OPTIONS = [
@@ -173,35 +236,140 @@ export const SYMPTOM_OPTIONS = [
 export function validateStep(stepIndex, data) {
   const errors = {};
 
+  // Step 1: Student Profile
   if (stepIndex === 0) {
     if (!data.age || data.age < 16 || data.age > 65) {
       errors.age = 'Please enter a valid age between 16 and 65.';
     }
-    if (!data.gender) errors.gender = 'Please select an option.';
-    if (!data.academicLevel) errors.academicLevel = 'Please select your academic level.';
-    if (!data.classSchedule) errors.classSchedule = 'Please select your typical schedule.';
+
+    if (!data.gender) {
+      errors.gender = 'Please select your gender.';
+    }
+
+    if (!data.academicLevel) {
+      errors.academicLevel = 'Please select your academic level.';
+    }
+
+    if (!data.modelAcademicLevel) {
+      errors.modelAcademicLevel = 'Please select your model academic level.';
+    }
+
+    if (!data.classSchedule) {
+      errors.classSchedule = 'Please select your typical schedule.';
+    }
   }
 
+  // Step 2: Sleep Patterns
   if (stepIndex === 1) {
-    if (!data.bedtime) errors.bedtime = 'Please enter your typical bedtime.';
-    if (!data.wakeTime) errors.wakeTime = 'Please enter your typical wake-up time.';
-    if (!data.bedtimeConsistency) errors.bedtimeConsistency = 'Please select your bedtime consistency.';
-    if (!data.sleepLatency) errors.sleepLatency = 'Please select how long it takes to fall asleep.';
-    if (!data.daytimeNaps) errors.daytimeNaps = 'Please select your daytime nap frequency.';
+    if (!data.modelSleepDuration) {
+      errors.modelSleepDuration = 'Please select your sleep duration.';
+    }
+
+    if (!data.bedtime) {
+      errors.bedtime = 'Please enter your typical bedtime.';
+    }
+
+    if (!data.wakeTime) {
+      errors.wakeTime = 'Please enter your typical wake-up time.';
+    }
+
+    if (!data.bedtimeConsistency) {
+      errors.bedtimeConsistency = 'Please select your bedtime consistency.';
+    }
+
+    if (!data.sleepLatency) {
+      errors.sleepLatency = 'Please select how long it takes to fall asleep.';
+    }
+
+    if (!data.daytimeNaps) {
+      errors.daytimeNaps = 'Please select your daytime nap frequency.';
+    }
   }
 
+  // Step 3: Lifestyle & Habits
   if (stepIndex === 2) {
-    if (!data.caffeineCups) errors.caffeineCups = 'Please select your daily caffeine intake.';
-    if (!data.lastCaffeineTime) errors.lastCaffeineTime = 'Please select your last caffeine timing.';
-    if (!data.preSleepScreenTime) errors.preSleepScreenTime = 'Please select pre-sleep screen exposure.';
-    if (!data.physicalActivity) errors.physicalActivity = 'Please select your weekly physical activity.';
-    if (!data.lateNightStudy) errors.lateNightStudy = 'Please select how often you study late.';
+    if (!data.caffeineCups) {
+      errors.caffeineCups = 'Please select your daily caffeine intake.';
+    }
+
+    if (!data.lastCaffeineTime) {
+      errors.lastCaffeineTime = 'Please select your last caffeine timing.';
+    }
+
+    if (!data.preSleepScreenTime) {
+      errors.preSleepScreenTime = 'Please select pre-sleep screen exposure.';
+    }
+
+    if (!data.physicalActivity) {
+      errors.physicalActivity = 'Please select your weekly physical activity.';
+    }
+
+    const activityValue = Number(data.physicalActivityLevel);
+
+    if (
+      data.physicalActivityLevel === '' ||
+      !Number.isFinite(activityValue) ||
+      activityValue < 10 ||
+      activityValue > 120
+    ) {
+      errors.physicalActivityLevel =
+        'Enter a physical activity value between 10 and 120.';
+    }
+
+    if (!data.bmiCategory) {
+      errors.bmiCategory = 'Please select your BMI category.';
+    }
+
+    if (!data.dailyStepsCategory) {
+      errors.dailyStepsCategory = 'Please select your daily steps category.';
+    }
+
+    if (!data.lateNightStudy) {
+      errors.lateNightStudy = 'Please select how often you study late.';
+    }
   }
 
+  // Step 4: Stress & Symptoms
   if (stepIndex === 3) {
-    if (!data.daytimeSleepiness) errors.daytimeSleepiness = 'Please select your daytime sleepiness level.';
+    if (!data.modelStressLevel) {
+      errors.modelStressLevel = 'Please select your stress level.';
+    }
+
+    if (!data.daytimeSleepiness) {
+      errors.daytimeSleepiness = 'Please select your daytime sleepiness level.';
+    }
+
     if (!data.symptoms || data.symptoms.length === 0) {
-      errors.symptoms = 'Please select at least one option (or "None of the above").';
+      errors.symptoms =
+        'Please select at least one option (or "None of the above").';
+    }
+
+    const systolic = Number(data.systolicBP);
+    const diastolic = Number(data.diastolicBP);
+    const heartRate = Number(data.heartRate);
+
+    if (
+      data.systolicBP === '' ||
+      !Number.isFinite(systolic) ||
+      systolic <= 0
+    ) {
+      errors.systolicBP = 'Please enter a valid systolic blood pressure.';
+    }
+
+    if (
+      data.diastolicBP === '' ||
+      !Number.isFinite(diastolic) ||
+      diastolic <= 0
+    ) {
+      errors.diastolicBP = 'Please enter a valid diastolic blood pressure.';
+    }
+
+    if (
+      data.heartRate === '' ||
+      !Number.isFinite(heartRate) ||
+      heartRate <= 0
+    ) {
+      errors.heartRate = 'Please enter a valid heart rate.';
     }
   }
 
