@@ -23,6 +23,7 @@ app = FastAPI(title="SleepWise AI API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://sleepwiseai.vercel.app",
         "https://ideal-tribble-v6x9jxr4vr4q3pv7v-3000.app.github.dev",
     ],
     allow_credentials=False,

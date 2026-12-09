@@ -21,7 +21,7 @@ import {
   validateStep,
 } from '../components/assessment/assessmentConfig';
 
-const API_URL = '/api';
+const API_URL = 'https://sleepwiseai2.vercel.app';
 // Convert assessment answers into the exact numerical format
 // used when training the SVM model.
 function buildPredictionPayload(data) {
@@ -171,15 +171,15 @@ const requestPrediction = async () => {
   const payload = buildPredictionPayload(formData);
 
   const response = await fetch(`${API_URL}/predict`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      features: payload,
-      assessment: formData,
-    }),
-  });
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    features: payload,
+    assessment: formData,
+  }),
+});
 
   const result = await response.json();
 
@@ -502,7 +502,7 @@ const requestPrediction = async () => {
                       )}
                     </button>
                   </div>
-                </div>
+                </div>fconst API_URL = '/api';
               </div>
 
               {/* Sidebar Snapshot */}
