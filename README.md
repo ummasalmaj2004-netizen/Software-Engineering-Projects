@@ -2,16 +2,16 @@
 
 Welcome to my Software Engineering repository!
 
-This repository contains my software development projects, practical implementations, and learning activities as a Data Science student. It showcases my journey of designing, developing, integrating, testing, and deploying software applications to solve real-world problems.
+This repository contains my software development projects, practical implementations, and learning activities as a Data Science student. It showcases my journey of designing, developing, testing, and deploying software applications to solve real-world problems.
 
 ## 🎯 Repository Objectives
 
 - Apply software engineering principles in practical projects.
 - Develop functional and user-friendly applications.
 - Build frontend and backend systems.
-- Integrate APIs, databases, and machine learning models.
+- Integrate APIs, databases, and external services.
 - Practise software testing, debugging, and deployment.
-- Improve problem-solving and development skills.
+- Strengthen problem-solving and programming skills.
 
 ## 🛠️ Technologies & Tools
 
@@ -21,21 +21,21 @@ This repository contains my software development projects, practical implementat
 | CSS3 | Styling and responsive design |
 | JavaScript | Frontend functionality |
 | React.js | Frontend development |
-| Vite | Frontend development and build tooling |
-| Python | Backend development and machine learning |
+| Vite | Development and build tooling |
+| Python | Programming and backend development |
 | FastAPI | REST API development |
 | Supabase | Database and authentication |
 | SQL | Database management |
 | Git & GitHub | Version control and collaboration |
 | Vercel | Application deployment |
-| Google Colab | Machine learning development |
+| Visual Studio Code | Code editor |
 
 ## 📁 Repository Structure
 
 ```text
 Software-Engineering-Projects/
 │
-├── SleepWise-AI/
+├── Project-01/
 │   ├── frontend/
 │   ├── backend/
 │   ├── README.md
@@ -52,32 +52,17 @@ Software-Engineering-Projects/
 
 *The structure may vary depending on each project's implementation.*
 
-## 🚀 Featured Projects
+## 🚀 Projects
 
-### 1. SleepWise AI
+This repository serves as a collection of software engineering projects, including web applications, backend systems, API integrations, database-driven applications, and other practical development work.
 
-An AI-powered sleep assessment platform that analyses sleep-related information and predicts potential sleep disorder categories.
-
-**Technologies used:**
-- React.js + Vite
-- Python
-- FastAPI
-- Support Vector Machine (SVM)
-- Supabase
-- Vercel
-
-**Key features:**
-- User authentication.
-- Sleep assessment interface.
-- Machine learning-based sleep disorder prediction.
-- Backend API integration.
-- Database connectivity.
-- Interactive assessment results.
-
-**Project links:**
-- Live Application: https://sleepwiseai.vercel.app
-- Backend API: https://sleepwiseai2.vercel.app
-- API Documentation: https://sleepwiseai2.vercel.app/docs
+Each project may include:
+- Project overview and objectives.
+- Technologies and tools used.
+- Key features and functionalities.
+- Implementation details.
+- Screenshots and demonstrations.
+- Setup and installation instructions.
 
 ## 🧩 Areas of Development
 
@@ -91,11 +76,11 @@ An AI-powered sleep assessment platform that analyses sleep-related information 
 - Application Deployment
 - Responsive Web Design
 
-## 📚 What I'm Learning
+## 📚 Learning Journey
 
-Through these projects, I'm developing practical experience in the software development lifecycle, including planning, designing, implementation, testing, deployment, and maintenance.
+Through these projects, I'm developing practical experience across the software development lifecycle, from planning and design to implementation, testing, deployment, and maintenance.
 
-I also explore how software engineering can work together with data science and machine learning to build useful technology-driven solutions.
+I'm also exploring how software engineering can work alongside data science and machine learning to create meaningful technology-driven solutions.
 
 ## 🌱 Future Development
 
@@ -104,4 +89,3 @@ This repository will continue to grow as I explore new technologies, build appli
 ---
 
 **Building solutions through code, creativity, and continuous learning.** 🚀
-
